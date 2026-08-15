@@ -10,22 +10,34 @@ packages/
 └── dsh-plugins/       # 聚合 bundle（@xykbear/dsh-plugins）：一条命令安装全部插件
 ```
 
-- 每个插件是独立 npm 包（纯 JS，无运行时依赖）。
-- `packages/dsh-plugins` 是聚合 bundle：声明 `dsh.bundle`（`cordis.patch.yml` 列出所有插件行），
-  经 `dsh plugin` 安装后自动成为 profile 的 bundle 层。
+每个插件是独立 npm 包（纯 JS，无运行时依赖），自带 `dsh.bundle` 声明（`cordis.patch.yml` 插件行），
+经 `dsh plugin` 安装后自动成为 profile 的 bundle 层。
 
 ## 安装
 
+`dsh plugin` 是 pnpm 转发器：装包 + reconcile（声明 `dsh.bundle` 的依赖自动进入 `dsh.profile.bundles`，
+其 `cordis.patch.yml` 随组合加载）。git 依赖用 pnpm 的子目录语法 `#<ref>&path:<子包>`（pnpm ≥ 11）。
+
+### 路径一（推荐）：单插件独立安装，零配置
+
 ```bash
-# 安装全部插件（GitHub 直连，版本固定到 tag）
-dsh plugin --profile web add "git+https://github.com/xykbear/dsh-plugins.git#v0.4.0&path:packages/dsh-plugins"
-# 重启 DSH 生效
+dsh plugin --profile web add "git+https://github.com/xykbear/dsh-plugins.git#v0.4.0&path:packages/peak-reminder"
 ```
 
-`dsh plugin` 是 pnpm 转发器：装包 + 自动 reconcile（聚合 bundle 进入 `dsh.profile.bundles`），
-其 `cordis.patch.yml` 的插件行随组合加载。子插件作为聚合包的依赖被安装，无需单独操作。
+每个插件一条命令；插件自身声明 `dsh.bundle`，无需任何 profile 额外配置。多插件即多条命令。
 
-> `&path:` 为 pnpm 的 git 子目录依赖语法（pnpm ≥ 11），单个 git 依赖即指向 repo 内子包。
+### 路径二（可选）：聚合 bundle 一键安装全部
+
+```bash
+# 一次性：profile 的 pnpm-workspace.yaml 加入
+#   blockExoticSubdeps: false
+# （pnpm 默认阻止 git/tarball 依赖出现在子依赖中；聚合包的插件依赖是 git 子包，需放行）
+dsh plugin --profile web add "git+https://github.com/xykbear/dsh-plugins.git#v0.4.0&path:packages/dsh-plugins"
+```
+
+聚合包声明 `dsh.bundle`，其 `cordis.patch.yml` 列出全部插件行；子插件作为依赖被安装并按其名解析。
+
+> **注意**：路径一与路径二互斥——不要同时安装聚合包与某个单插件（同一插件会以双实例挂载）。
 
 ## 插件：peak-reminder（模型高峰时段提醒）
 
@@ -40,14 +52,13 @@ dsh plugin --profile web add "git+https://github.com/xykbear/dsh-plugins.git#v0.
 
 ## 开发
 
-新增插件：在 `packages/<name>/` 建独立包（`package.json` + `lib/index.js`，
-导出 `{ name, inject, apply }`），并在 `packages/dsh-plugins/cordis.patch.yml` 追加一行
-`{ id: <id>, name: '@xykbear/dsh-<name>' }`，同时把该包加入聚合包的 `dependencies`
-（git 子目录 spec，随版本 tag 更新）。本地验证：提交 + 打 tag 后用 `dsh plugin add`
-`git+file://...&path:` 形式装进临时 profile 检查。
+新增插件：在 `packages/<name>/` 建独立包（`package.json` 含 `dsh.bundle` + `cordis.patch.yml` + `lib/index.js`
+导出 `{ name, inject, apply }`），并在聚合包 `packages/dsh-plugins/cordis.patch.yml` 追加一行
+`{ id: <id>, name: '@xykbear/dsh-<name>' }`，同时把该包加入聚合包 `dependencies`
+（git 子目录 spec，随版本 tag 更新）。本地验证：提交 + 打 tag 后，用 `dsh plugin add`
+`git+file://...&path:` 形式装进临时 profile，`dsh --profile <name> --dump-config` 检查组合树。
 
-## 注意
+## 发布
 
-- 插件无 `dsh.bundle` 声明：它们由聚合 bundle 的 patch 行加载。单独安装某个插件不会自动成为
-  组合层（如需单独安装，需在 profile 的 `cordis.patch.yml` 手动加行）。
-- 版本通过 git tag 固定（`#v0.4.0`）；升级改 tag 并更新聚合包 `dependencies` 中的引用。
+- 版本用 git tag 固定（如 `v0.4.0`）；升级改 tag 并同步更新聚合包 `dependencies` 中的引用。
+- 纯 GitHub 分发，不涉及 npm registry。
