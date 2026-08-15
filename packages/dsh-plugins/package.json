@@ -1,0 +1,18 @@
+{
+  "name": "@xykbear/dsh-plugins",
+  "version": "0.4.0",
+  "description": "xykbear 的 DSH 插件聚合 bundle：一条命令安装全部插件。",
+  "type": "module",
+  "main": "lib/index.js",
+  "exports": {
+    ".": "./lib/index.js"
+  },
+  "dependencies": {
+    "@xykbear/dsh-peak-reminder": "github:xykbear/dsh-plugins#v0.4.0&path:packages/peak-reminder"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    }
+  }
+}
