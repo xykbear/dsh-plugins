@@ -1,7 +1,7 @@
 {
   "name": "@xykbear/dsh-peak-reminder",
   "version": "0.4.0",
-  "description": "模型高峰时段提醒：模型/API 高峰时段内提交的新任务先询问是否继续（可切换为仅弹出提醒），配置保存于 $DSH_HOME/peak-reminder.json。",
+  "description": "模型高峰时段提醒：高峰时段内提交的新任务先询问是否继续（可切换为仅弹出提醒）。",
   "type": "module",
   "main": "lib/index.js",
   "exports": {

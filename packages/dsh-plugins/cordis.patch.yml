@@ -1,5 +1,3 @@
-# @xykbear/dsh-plugins 聚合 bundle：本集合内所有插件的组合行。
-# 安装后经 reconcile 自动进入 profile 的 bundles 层，本 patch 作为组合层叠加。
 - insert:
     - id: peak-reminder
       name: '@xykbear/dsh-peak-reminder'
